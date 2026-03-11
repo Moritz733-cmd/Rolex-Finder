@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rolex Finder — Deine Uhr. Gefunden.</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌚</text></svg>"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;0,700;1,300;1,600&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;background:#080808;overscroll-behavior:none}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:#0a0a0a}
+::-webkit-scrollbar-thumb{background:#222;border-radius:2px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeDown{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-14px)}}
+@keyframes shimmer{0%{background-position:-300% center}100%{background-position:300% center}}
+@keyframes rotateSlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes tickSecond{0%,100%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes pulseGold{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,0.4)}50%{box-shadow:0 0 0 12px rgba(201,168,76,0)}}
+@keyframes goldShimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.96)}to{opacity:1;transform:scale(1)}}
+@keyframes confettiFall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:0}}
+@keyframes floatWatch{0%,100%{transform:translateY(0px)}50%{transform:translateY(-8px)}}
+@keyframes particleDrift{0%{transform:translateY(0) translateX(0);opacity:0.6}50%{opacity:1}100%{transform:translateY(-60px) translateX(20px);opacity:0}}
+
+.fade-up{animation:fadeUp 0.5s ease forwards}
+.fade-in{animation:fadeIn 0.4s ease forwards}
+.scale-in{animation:scaleIn 0.45s cubic-bezier(0.22,1,0.36,1) forwards}
+.q-out{animation:fadeDown 0.28s ease forwards}
+
+.shimmer-text{
+  background:linear-gradient(90deg,#C9A84C 0%,#f0d080 40%,#C9A84C 60%,#a07820 100%);
+  background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:goldShimmer 3s linear infinite;
+}
+.shimmer-load{
+  background:linear-gradient(90deg,#161616 25%,#242424 50%,#161616 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.4s infinite;
+  border-radius:2px;
+}
+
+.card-opt{
+  background:#0d0d0d;border:1px solid #1c1c1c;border-radius:4px;
+  padding:18px 20px;cursor:pointer;transition:all 0.2s ease;
+  position:relative;overflow:hidden;
+}
+.card-opt::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(201,168,76,0.06) 0%,transparent 60%);
+  opacity:0;transition:opacity 0.2s;
+}
+.card-opt:hover{border-color:#C9A84C;transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,0.6)}
+.card-opt:hover::before{opacity:1}
+.card-opt.selected{border-color:#C9A84C;background:#111008}
+
+.cta-main{
+  padding:15px 40px;
+  background:linear-gradient(135deg,#C9A84C 0%,#a07830 50%,#C9A84C 100%);
+  background-size:200% auto;
+  color:#080808;font-weight:600;font-size:13px;
+  border:none;border-radius:2px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;letter-spacing:0.16em;text-transform:uppercase;
+  animation:pulseGold 2.8s ease-in-out infinite;
+  transition:transform 0.1s,background-position 0.4s;
+}
+.cta-main:hover{transform:translateY(-2px);background-position:right center}
+.cta-main:active{transform:translateY(0)}
+
+.fact-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border:1px solid #1e1e1e;border-radius:2px;
+  font-size:10px;color:#5a5a5a;font-family:'DM Mono',monospace;
+  letter-spacing:0.08em;
+}
+
+.watch-img{
+  width:100%;height:100%;object-fit:cover;
+  transition:transform 0.6s cubic-bezier(0.22,1,0.36,1),opacity 0.4s;
+}
+.watch-img:hover{transform:scale(1.03)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const{useState,useEffect,useRef,useCallback,useMemo}=React;
+
+/* ═══ WATCH DATA ═══════════════════════════════════════════════ */
+const MODELS=[
+  {
+    id:'datejust-steel',
+    name:'Datejust 41',
+    sub:'Oystersteel · Fluted Bezel',
+    ref:'Ref. 126334',
+    since:'1945',
+    price:'9.500 – 13.000 €',
+    tagline:'Die erste Rolex. Für immer.',
+    img:'https://images.unsplash.com/photo-1548171915-e79a380a2a4b?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3235 (70h Gangreserve)','Oystersteel Jubileeband','Datumfenster mit Cyclops','100m wasserdicht','Fluted Bezel in Weißgold'],
+    why:['Der Einstieg in die Welt der echten Rolex – kein Kompromiss.','Passt zum Boardroom genauso wie zum Restaurantbesuch.','Fluted Bezel gibt genug Charakter ohne zu schreien.','Wiederverkaufswert: stabiler als die meisten Anlageformen.','In 20 Jahren noch genauso richtig wie heute.'],
+    notFor:'Wer Sport und Outdoor sucht – dann lieber Submariner.',
+    quote:'"Ich trage sie seit 12 Jahren täglich. Sie hat mehr Zeitzonen gesehen als ich."',
+    quoteBy:'— Unternehmensberater, Hamburg',
+    scores:{business:2,sport:-1,reise:0,klassisch:2,sportlich:-1,minimalistisch:1,bold:-1,schlicht:2,datum:2,chrono:-2,oyster:0,jubilee:2,b_low:2,b_mid:1,b_high:-1,b_ultra:-2,diskretion:2,praezision:1,heritage:2,status:0},
+  },
+  {
+    id:'datejust-rolesor',
+    name:'Datejust 41',
+    sub:'Rolesor · Zweifarbig',
+    ref:'Ref. 126333',
+    since:'1945',
+    price:'13.000 – 17.500 €',
+    tagline:'Stahl trifft Gold. Alles andere folgt.',
+    img:'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3235 · Oystersteel & Gelbgold','Jubileeband zweifarbig','Goldene Lünette mit Diamanten (optional)','100m wasserdicht','Zifferblatt: Champagne oder Sunray'],
+    why:['Rolesor ist Rolexs eigenste Erfindung – seit 1933.','Gold ohne Protz: genau die richtige Dosis Luxus.','Erkennbar für Kenner, unauffällig für alle anderen.','Setzte sich durch, wo andere Zweifarbige scheiterten.','Für den Mann, der ankommen ist – und es nicht zeigen muss.'],
+    notFor:'Wer reinen Stahl oder volles Gold bevorzugt – dann Datejust Steel oder Day-Date.',
+    quote:'"Zweifarbig war ich lange skeptisch. Jetzt verstehe ich es."',
+    quoteBy:'— Architekt, München',
+    scores:{business:2,sport:-1,reise:1,klassisch:2,sportlich:0,minimalistisch:0,bold:1,schlicht:1,datum:2,chrono:-2,oyster:0,jubilee:2,b_low:0,b_mid:2,b_high:1,b_ultra:0,diskretion:1,praezision:1,heritage:2,status:1},
+  },
+  {
+    id:'submariner-black',
+    name:'Submariner Date',
+    sub:'Schwarz · Oystersteel',
+    ref:'Ref. 126610LN',
+    since:'1953',
+    price:'12.000 – 16.500 €',
+    tagline:'Das Original. Unverzichtbar.',
+    img:'https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1617994452722-4bcf59a21a51?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3235 (70h Gangreserve)','Keramik-Lünette: kratzfest','300m Wasserdichtigkeit','Dreipunktschliesse mit Sicherheitsclip','Oystersteel Oysterband'],
+    why:['Die meistkopierte Uhr der Welt – und die Original.','Funktioniert bei Taucherausflug wie bei Geschäftsdinner.','Schwarzes Zifferblatt: maximale Lesbarkeit, maximale Klasse.','Keramiklünette seit 2010: kein Ausbleichen, kein Kratzen.','Warteliste bei Rolex-Händlern – das sagt alles.'],
+    notFor:'Wer Blau will: Submariner "Blueberry". Wer mehr Statement: GMT Pepsi.',
+    quote:'"Keine andere Uhr hat diese Qualität im Alltag. Null."',
+    quoteBy:'— Finanzvorstand, Frankfurt',
+    scores:{business:1,sport:2,reise:2,klassisch:1,sportlich:2,minimalistisch:1,bold:0,schlicht:2,datum:1,chrono:-1,oyster:2,jubilee:0,b_low:0,b_mid:2,b_high:1,b_ultra:-1,diskretion:2,praezision:2,heritage:2,status:1},
+  },
+  {
+    id:'submariner-blue',
+    name:'Submariner Date',
+    sub:'"Blueberry" · Stahl/Gold',
+    ref:'Ref. 126613LB',
+    since:'1953',
+    price:'16.000 – 22.000 €',
+    tagline:'Bekannt. Aber anders.',
+    img:'https://images.unsplash.com/photo-1548171915-e79a380a2a4b?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3235 · Stahl & Gelbgold','Blaue Keramiklünette','Blaues Zifferblatt · Sunray-Schliff','300m Wasserdichtigkeit','Zweifarbiges Oysterband'],
+    why:['Blau gibt der Submariner eine andere Energie – warmer, moderner.','Stahl-Gold-Kombination: perfekt für die, die Charakter wollen.','Blueberry ist Sammlersprache – ein Insider-Identifier.','Farblich selten – fällt unter Kennern auf, nicht unter anderen.','Höherer Wiederverkaufswert als schwarzes Stahlmodell.'],
+    notFor:'Wer Diskretion will: schwarzer Sub. Wer kein Gold mag: Sub 126610LN.',
+    quote:'"Die Lünette im Sonnenlicht ist unwirklich. Einmal gesehen, nie vergessen."',
+    quoteBy:'— Creative Director, Berlin',
+    scores:{business:1,sport:2,reise:2,klassisch:1,sportlich:2,minimalistisch:0,bold:2,schlicht:0,datum:1,chrono:-1,oyster:2,jubilee:1,b_low:0,b_mid:1,b_high:2,b_ultra:0,diskretion:0,praezision:2,heritage:1,status:2},
+  },
+  {
+    id:'gmt-pepsi',
+    name:'GMT-Master II',
+    sub:'"Pepsi" · Rot-Blau',
+    ref:'Ref. 126710BLRO',
+    since:'1955',
+    price:'16.000 – 24.000 €',
+    tagline:'Für die, die nie aufhören zu reisen.',
+    img:'https://images.unsplash.com/photo-1622434641406-a158123450f9?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3285 · GMTwork Zeiger','Zwei Zeitzonen gleichzeitig','Rot-Blaue Keramiklünette','100m wasserdicht','Jubilee-Band: bequemste Rolex überhaupt'],
+    why:['Pepsi ist kulturelles Erbe: Pan Am-Piloten, Astronauten, Visionäre.','Zwei Zeitzonen ohne Aufwand – für ernsthafte Reisende.','Jubileeband macht sie zur angenehmsten Uhr am Handgelenk.','Die rote/blaue Lünette: spontane Erkennbarkeit aus 5 Metern.','Höchste emotionale Rendite der gesamten Linie.'],
+    notFor:'Wer es ruhiger will: GMT Batman. Wer keine zweite Zeitzone braucht: Submariner.',
+    quote:'"Seit ich sie habe, verpasse ich keinen einzigen Flug mehr – psychologisch."',
+    quoteBy:'— Berater, 180 Reisetage im Jahr',
+    scores:{business:1,sport:1,reise:2,klassisch:1,sportlich:1,minimalistisch:-1,bold:2,schlicht:0,datum:1,chrono:0,oyster:1,jubilee:2,b_low:0,b_mid:1,b_high:2,b_ultra:0,diskretion:0,praezision:2,heritage:2,status:2},
+  },
+  {
+    id:'gmt-batman',
+    name:'GMT-Master II',
+    sub:'"Batman" · Schwarz-Blau',
+    ref:'Ref. 126710BLNR',
+    since:'2013',
+    price:'14.000 – 20.000 €',
+    tagline:'Pepsi für Leute mit Stil.',
+    img:'https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1548171915-e79a380a2a4b?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3285 · Zwei-Zeitzonen-Werk','Schwarz-Blaue Keramiklünette','Jubilee-Band (Stahl, komfortabel)','100m wasserdicht','Zifferblatt: Black Sunray'],
+    why:['Batman ist Pepsi für die Generation, die Understatement bevorzugt.','Schwarz-Blau ist modern, maskulin, nie laut.','Zweite Zeitzone: funktioniert im Alltag sofort.','Weniger Warteliste als Pepsi – einfacher zu bekommen.','In 10 Jahren dieselbe Klasse wie Pepsi heute.'],
+    notFor:'Wer Heritage-Charme will: GMT Pepsi. Wer maximal minimalistisch: Explorer.',
+    quote:'"Niemand weiß was es ist. Alle fragen danach. Perfekt."',
+    quoteBy:'— Tech-Unternehmer, Zürich',
+    scores:{business:1,sport:1,reise:2,klassisch:0,sportlich:2,minimalistisch:1,bold:1,schlicht:1,datum:1,chrono:0,oyster:1,jubilee:2,b_low:0,b_mid:2,b_high:1,b_ultra:0,diskretion:1,praezision:2,heritage:0,status:1},
+  },
+  {
+    id:'daytona',
+    name:'Cosmograph Daytona',
+    sub:'Weißgold · Schwarzes Dial',
+    ref:'Ref. 126519LN',
+    since:'1963',
+    price:'35.000 – 55.000 €',
+    tagline:'Peak Rolex. Keine Diskussion.',
+    img:'https://images.unsplash.com/photo-1617994452722-4bcf59a21a51?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 4131 · Chronograph-Werk','Weißgold-Gehäuse und -Lünette','Schwarzes Onyx-Zifferblatt','Oysterflex-Armband · Titanlegierung','Saphirglas beidseitig entspiegelt'],
+    why:['Daytona ist der Wunsch, den jeder Rolex-Träger irgendwann hat.','Weißgold ist kühler, moderner als Gelbgold – weniger erwartet.','Der Chronograph hat echte Funktion – nicht nur Zifferblatt-Deko.','Oysterflex kombiniert Kautschuk-Komfort mit Metallschnalle.','Wer das sieht, weiß was das ist. Kein Erklärungsbedarf.'],
+    notFor:'Wenn Budget unter 30k: erst Submariner oder GMT holen.',
+    quote:'"Ich habe lange gewartet. Jetzt sage ich: hätte ich früher kaufen sollen."',
+    quoteBy:'— Chirurg, Wien',
+    scores:{business:1,sport:1,reise:1,klassisch:1,sportlich:1,minimalistisch:0,bold:2,schlicht:0,datum:-1,chrono:2,oyster:0,jubilee:0,b_low:-2,b_mid:-2,b_high:1,b_ultra:2,diskretion:0,praezision:2,heritage:2,status:2},
+  },
+  {
+    id:'explorer-ii',
+    name:'Explorer II',
+    sub:'Weiß · 42mm',
+    ref:'Ref. 226570',
+    since:'1971',
+    price:'10.500 – 14.000 €',
+    tagline:'Für den, der wirklich rausgeht.',
+    img:'https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3285 · Zwei Zeitzonen','24h-Zeiger unterscheidet Tag/Nacht','42mm Gehäuse · ausdrucksstark','100m wasserdicht','Weißes Zifferblatt: maximale Lesbarkeit'],
+    why:['Explorer II ist für Outdoor-Enthusiasten, die keine Kompromisse mögen.','Weißes Zifferblatt und 24h-Zeiger: entwickelt für Höhlenforscher.','42mm trägt sich auf kräftigen Handgelenken perfekt.','In der Uhrenszene deutlich underrated – deshalb zu kaufen.','Sparsam in Ziegelwerk – kein Chichi, nur Funktion.'],
+    notFor:'Für Business-Fokus eher Datejust. Für Tauchen: Submariner.',
+    quote:'"Weniger bekannt als Sub oder GMT. Das macht sie umso besser."',
+    quoteBy:'— Bergführer & Unternehmer, Innsbruck',
+    scores:{business:-1,sport:2,reise:2,klassisch:0,sportlich:2,minimalistisch:2,bold:0,schlicht:2,datum:0,chrono:0,oyster:2,jubilee:-1,b_low:1,b_mid:2,b_high:0,b_ultra:-1,diskretion:2,praezision:2,heritage:1,status:0},
+  },
+  {
+    id:'yachtmaster',
+    name:'Yacht-Master 42',
+    sub:'Titan · Oysterflex',
+    ref:'Ref. 226627',
+    since:'1992',
+    price:'20.000 – 28.000 €',
+    tagline:'Für die, die keine Erklärungen brauchen.',
+    img:'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1622434641406-a158123450f9?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 3235 · 70h Gangreserve','RLX-Titangehäuse (extrem leicht)','Bidirektionale Lünette · Platin-Ring','Oysterflex Hochleistungsarmband','100m Wasserdichtigkeit'],
+    why:['Yacht-Master 42 ist der Außenseiter unter den Insidern.','Titan ist 50% leichter als Stahl – spürbar sofort.','Seltener als Sub und GMT: kein Massenphänomen.','Oysterflex Armband: unbeschreiblich angenehm.','Für den Mann, der nicht mehr beweisen muss.'],
+    notFor:'Wer Heritage oder Geschichte will: GMT oder Submariner.',
+    quote:'"Nach drei Jahren an Stahl ist Titan keine Option mehr. Es ist Überzeugung."',
+    quoteBy:'— Investor, Küsnacht ZH',
+    scores:{business:1,sport:2,reise:2,klassisch:0,sportlich:2,minimalistisch:2,bold:1,schlicht:1,datum:0,chrono:0,oyster:0,jubilee:0,b_low:-1,b_mid:0,b_high:2,b_ultra:1,diskretion:1,praezision:2,heritage:0,status:2},
+  },
+  {
+    id:'skydweller',
+    name:'Sky-Dweller',
+    sub:'Gelbgold · Braunes Zifferblatt',
+    ref:'Ref. 336238',
+    since:'2012',
+    price:'45.000 – 65.000 €',
+    tagline:'Das komplexeste Rolex. Überhaupt.',
+    img:'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800&q=85&auto=format&fit=crop',
+    imgAlt:'https://images.unsplash.com/photo-1617994452722-4bcf59a21a51?w=800&q=85&auto=format&fit=crop',
+    specs:['Kaliber 9001 · Jahreskalender automatisch','Zwei Zeitzonen · 24 Zeitzonen-Anzeige','Saros-Jahreskalender (1x/Jahr verstellen)','Gelbgold Gehäuse · 42mm','Braunes Dial · Sonnenstrahlschliff'],
+    why:['Sky-Dweller vereint maximale Komplexität mit maximaler Eleganz.','Jahreskalender: nur einmal im Jahr händisch nachstellen.','Gold-Version ist Statement ohne Alternative.','In der Uhrenszene der Beweis für ernsthafte Kennerschaft.','Rolex gebaut das komplizierteste Werk ihrer Geschichte damit.'],
+    notFor:'Wer sein Budget ausschöpfen will, aber Funktion über Status setzt: Daytona.',
+    quote:'"Ich habe sechs Uhren. Die Sky-Dweller trägt sich einmal im Jahr vor."',
+    quoteBy:'— Sammler, Genf',
+    scores:{business:2,sport:-1,reise:2,klassisch:2,sportlich:-1,minimalistisch:-1,bold:2,schlicht:0,datum:1,chrono:0,oyster:0,jubilee:1,b_low:-2,b_mid:-2,b_high:0,b_ultra:2,diskretion:0,praezision:2,heritage:1,status:2},
+  },
+];
+
+const QUESTIONS=[
+  {
+    id:1,title:'Dein Kontext',
+    q:'Wofür trägst du deine Uhr vor allem?',
+    icon:'🏛️',
+    opts:[
+      {v:'business',label:'Business & Meetings',sub:'Boardroom, Dinner, Repräsentation'},
+      {v:'sport',label:'Aktiv & Outdoor',sub:'Sport, Reisen, Abenteuer'},
+      {v:'reise',label:'Reisen & Events',sub:'Weltenbummler, Flughäfen, Kulturen'},
+      {v:'alle',label:'Alles davon',sub:'Ich brauche eine Uhr für jede Situation'},
+    ],
+    dim:'context',
+  },
+  {
+    id:2,title:'Dein Stil',
+    q:'Wie würdest du deinen persönlichen Stil beschreiben?',
+    icon:'🎭',
+    opts:[
+      {v:'klassisch',label:'Klassisch · Zeitlos',sub:'Unauffällig perfekt. Für immer richtig.'},
+      {v:'sportlich',label:'Sportlich · Funktional',sub:'Form folgt Funktion. Aber gut aussehend.'},
+      {v:'minimalistisch',label:'Modern · Minimalistisch',sub:'Weniger ist mehr. Immer.'},
+      {v:'bold',label:'Bold · Auffällig',sub:'Wenn schon, dann richtig.'},
+    ],
+    dim:'style',
+  },
+  {
+    id:3,title:'Das Zifferblatt',
+    q:'Was willst du auf dem Zifferblatt sehen?',
+    icon:'⏱️',
+    opts:[
+      {v:'schlicht',label:'Schlicht & Klar',sub:'Stunden, Minuten, nichts weiter.'},
+      {v:'datum',label:'Mit Datum',sub:'Praktisch. Täglich nützlich.'},
+      {v:'chrono',label:'Chronograph',sub:'Stoppuhr-Funktion. Drei Zifferblätter.'},
+      {v:'egal',label:'Egal – Hauptsache Klasse',sub:'Inhalt ist mir weniger wichtig als Form.'},
+    ],
+    dim:'dial',
+  },
+  {
+    id:4,title:'Das Armband',
+    q:'Welches Bracelet passt zu dir?',
+    icon:'⚙️',
+    opts:[
+      {v:'oyster',label:'Oyster · Stahl · Robust',sub:'Der Klassiker. Sportiv, vielseitig, klar.'},
+      {v:'jubilee',label:'Jubilee · Elegant · Komfortabel',sub:'Fünfgliedrig, weicher, edler.'},
+      {v:'flex',label:'Oysterflex · Gummi · Leicht',sub:'High-Performance. Sportuhren-Feeling.'},
+      {v:'egal2',label:'Egal – passt sich an',sub:'Brauche ich keinen Fokus drauf.'},
+    ],
+    dim:'bracelet',
+  },
+  {
+    id:5,title:'Dein Budget',
+    q:'Was ist dein realistischer Budgetrahmen?',
+    icon:'💶',
+    opts:[
+      {v:'b_low',label:'8.000 – 12.000 €',sub:'Einstieg ins Segment. Kein Kompromiss.'},
+      {v:'b_mid',label:'12.000 – 18.000 €',sub:'Die meisten Klassiker. Volle Auswahl.'},
+      {v:'b_high',label:'18.000 – 30.000 €',sub:'Premium-Segment. Die besten Modelle.'},
+      {v:'b_ultra',label:'30.000 € +',sub:'Keine Limits. Nur das Beste.'},
+    ],
+    dim:'budget',
+  },
+  {
+    id:6,title:'Dein Statement',
+    q:'Was soll deine Uhr vor allem ausdrücken?',
+    icon:'✦',
+    opts:[
+      {v:'diskretion',label:'Diskretion',sub:'Ich weiß was ich habe. Das reicht.'},
+      {v:'praezision',label:'Präzision',sub:'Schweizer Uhrmacherkunst auf höchstem Niveau.'},
+      {v:'heritage',label:'Heritage',sub:'Jahrzehnte Geschichte am Handgelenk.'},
+      {v:'status',label:'Status',sub:'Ja, ich bin angekommen. Man darf es wissen.'},
+    ],
+    dim:'statement',
+  },
+];
+
+/* ═══ MATCHING ══════════════════════════════════════════════════ */
+function calcMatch(answers){
+  return MODELS.map(m=>{
+    let score=0,count=0;
+    Object.entries(answers).forEach(([dim,val])=>{
+      if(val==='alle'||val==='egal'||val==='egal2')return;
+      if(m.scores[val]!==undefined){score+=m.scores[val]+2;count+=4;}
+    });
+    const pct=count>0?Math.round((score/count)*100):50;
+    return{...m,pct:Math.min(99,pct)};
+  }).sort((a,b)=>b.pct-a.pct);
+}
+
+/* ═══ STATIC PARTICLES ══════════════════════════════════════════ */
+const PARTICLES=Array.from({length:40},(_,i)=>({
+  id:i,
+  left:(i*23.7+5.3)%100,
+  top:(i*17.1+8.9)%80,
+  size:i%4===0?2:1,
+  op:0.08+(i%5)*0.04,
+}));
+
+const CONFETTI_ITEMS=Array.from({length:60},(_,i)=>({
+  id:i,left:(i*11.3+3)%100,
+  delay:(i*0.09)%2.8,dur:2.4+(i%5)*0.3,
+  color:['#C9A84C','#A8A9AD','#f0d080','#888','#E8D5A3'][i%5],
+  size:4+(i%5),rot:(i*53)%360,
+}));
+
+/* ═══ ANIMATED WATCH SVG ════════════════════════════════════════ */
+function WatchSVG(){
+  const[sec,setSec]=useState(0);
+  useEffect(()=>{
+    const t=setInterval(()=>setSec(s=>(s+6)%360),1000);
+    return()=>clearInterval(t);
+  },[]);
+  const min=new Date().getMinutes()*6;
+  const hr=(new Date().getHours()%12)*30+min/12;
+  return(
+    <svg width="180" height="180" viewBox="0 0 180 180" style={{filter:'drop-shadow(0 0 30px rgba(201,168,76,0.3))'}}>
+      <circle cx="90" cy="90" r="80" fill="#0d0d0d" stroke="#C9A84C" strokeWidth="2"/>
+      <circle cx="90" cy="90" r="74" fill="none" stroke="#1a1a1a" strokeWidth="1"/>
+      {[0,30,60,90,120,150,180,210,240,270,300,330].map((a,i)=>{
+        const r=a*Math.PI/180,big=i%3===0;
+        const x1=90+64*Math.sin(r),y1=90-64*Math.cos(r);
+        const x2=90+(big?54:58)*Math.sin(r),y2=90-(big?54:58)*Math.cos(r);
+        return<line key={a} x1={x1} y1={y1} x2={x2} y2={y2} stroke={big?"#C9A84C":"#333"} strokeWidth={big?2:1}/>;
+      })}
+      {/* Hour hand */}
+      <line x1="90" y1="90"
+        x2={90+35*Math.sin(hr*Math.PI/180)} y2={90-35*Math.cos(hr*Math.PI/180)}
+        stroke="#F2F0EB" strokeWidth="4" strokeLinecap="round"/>
+      {/* Minute hand */}
+      <line x1="90" y1="90"
+        x2={90+50*Math.sin(min*Math.PI/180)} y2={90-50*Math.cos(min*Math.PI/180)}
+        stroke="#F2F0EB" strokeWidth="3" strokeLinecap="round"/>
+      {/* Second hand */}
+      <line x1="90" y1="90"
+        x2={90+56*Math.sin(sec*Math.PI/180)} y2={90-56*Math.cos(sec*Math.PI/180)}
+        stroke="#C9A84C" strokeWidth="1" strokeLinecap="round"
+        style={{transition:'transform 0.1s'}}/>
+      <line x1="90" y1="90"
+        x2={90+15*Math.sin((sec+180)*Math.PI/180)} y2={90-15*Math.cos((sec+180)*Math.PI/180)}
+        stroke="#C9A84C" strokeWidth="1"/>
+      <circle cx="90" cy="90" r="4" fill="#C9A84C"/>
+      <circle cx="90" cy="90" r="2" fill="#080808"/>
+      {/* Crown */}
+      <rect x="169" y="85" width="9" height="10" rx="2" fill="#1a1a1a" stroke="#333" strokeWidth="1"/>
+      {/* ROLEX text */}
+      <text x="90" y="72" textAnchor="middle" fill="#C9A84C" fontSize="8" fontFamily="'Cormorant Garamond',serif" letterSpacing="3" opacity="0.8">ROLEX</text>
+      <text x="90" y="114" textAnchor="middle" fill="#555" fontSize="5.5" fontFamily="'DM Mono',monospace" letterSpacing="1">OYSTER PERPETUAL</text>
+    </svg>
+  );
+}
+
+/* ═══ MAIN APP ══════════════════════════════════════════════════ */
+function App(){
+  const[screen,setScreen]=useState('intro');
+  const[apiKey,setApiKey]=useState('');
+  const[apiInput,setApiInput]=useState('');
+  const[showApiBox,setShowApiBox]=useState(false);
+  const[qIdx,setQIdx]=useState(0);
+  const[answers,setAnswers]=useState({});
+  const[selected,setSelected]=useState(null);
+  const[results,setResults]=useState(null);
+  const[aiText,setAiText]=useState('');
+  const[aiLoading,setAiLoading]=useState(false);
+  const[confetti,setConfetti]=useState(false);
+  const[imgLoaded,setImgLoaded]=useState(false);
+  const[transitioning,setTransitioning]=useState(false);
+  const[altImg,setAltImg]=useState(false);
+
+  const callAI=async(prompt)=>{
+    if(!apiKey)return null;
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+      });
+      const d=await r.json();
+      return d.content?.[0]?.text||null;
+    }catch{return null;}
+  };
+
+  const handleSelect=(val)=>setSelected(val);
+
+  const handleNext=useCallback(()=>{
+    if(!selected)return;
+    const q=QUESTIONS[qIdx];
+    const newAns={...answers,[q.dim]:selected};
+    setAnswers(newAns);
+    setSelected(null);
+    if(qIdx<QUESTIONS.length-1){
+      setTransitioning(true);
+      setTimeout(()=>{setQIdx(i=>i+1);setTransitioning(false);},280);
+    }else{
+      const r=calcMatch(newAns);
+      setResults(r);
+      setScreen('results');
+      setConfetti(true);
+      setImgLoaded(false);
+      setTimeout(()=>setConfetti(false),4500);
+      if(apiKey){
+        setAiLoading(true);
+        const top=r[0];
+        const profil=Object.entries(newAns).map(([k,v])=>`${k}:${v}`).join(', ');
+        callAI(`Du bist ein persönlicher Rolex-Berater in Zürich. Stil: ruhig, kompetent, keine Werbung.
+Dein Kunde: Mann, ~40, Budget ist vorhanden, Stil ist klar.
+Profil aus Fragebogen: ${profil}.
+Empfehlung: ${top.name} ${top.sub} (${top.ref}).
+Schreibe 2-3 Sätze auf Deutsch: Warum ist diese Uhr für genau diesen Mann richtig?
+Keine generischen Phrasen. Keine Aufzählung. Fließtext. Max 65 Wörter.`)
+        .then(t=>{setAiText(t||'');setAiLoading(false);});
+      }
+    }
+  },[selected,qIdx,answers,apiKey]);
+
+  const reset=()=>{
+    setScreen('intro');setQIdx(0);setAnswers({});setSelected(null);
+    setResults(null);setAiText('');setConfetti(false);setImgLoaded(false);setAltImg(false);
+  };
+
+  const root={
+    minHeight:'100vh',
+    background:'#080808',
+    fontFamily:"'DM Sans',sans-serif",
+    color:'#F2F0EB',
+  };
+
+  /* ── INTRO ─────────────────────────────────────────── */
+  if(screen==='intro')return(
+    <div style={{...root,position:'relative',overflow:'hidden'}}>
+      {/* Particles */}
+      {PARTICLES.map(p=>(
+        <div key={p.id} style={{
+          position:'fixed',left:`${p.left}%`,top:`${p.top}%`,
+          width:p.size,height:p.size,borderRadius:'50%',
+          background:'#C9A84C',opacity:p.op,pointerEvents:'none',
+        }}/>
+      ))}
+
+      {/* Hero video background – ambient */}
+      <div style={{
+        position:'fixed',inset:0,zIndex:0,
+        background:'radial-gradient(ellipse at 30% 20%, #120e04 0%, #080808 60%)',
+        pointerEvents:'none',
+      }}/>
+
+      <div style={{position:'relative',zIndex:1,maxWidth:560,margin:'0 auto',padding:'0 24px'}}>
+        {/* Top bar */}
+        <div style={{
+          display:'flex',justifyContent:'space-between',alignItems:'center',
+          padding:'28px 0 0',marginBottom:64,
+        }}>
+          <span style={{fontSize:10,letterSpacing:'0.3em',textTransform:'uppercase',color:'#C9A84C',fontFamily:"'DM Mono',monospace"}}>
+            ROLEX FINDER
+          </span>
+          <span style={{fontSize:10,color:'#2a2a2a',letterSpacing:'0.1em'}}>Persönliche Uhrenberatung</span>
+        </div>
+
+        {/* Watch animation */}
+        <div style={{display:'flex',justifyContent:'center',marginBottom:44,animation:'floatWatch 5s ease-in-out infinite'}}>
+          <WatchSVG/>
+        </div>
+
+        {/* Title */}
+        <div style={{textAlign:'center',marginBottom:36}}>
+          <h1 style={{
+            fontFamily:"'Cormorant Garamond',serif",
+            fontSize:'clamp(3rem,10vw,5.5rem)',
+            lineHeight:0.9,fontWeight:700,
+            color:'#F2F0EB',letterSpacing:'-0.01em',
+          }}>
+            Deine<br/>
+            <span className="shimmer-text" style={{fontStyle:'italic'}}>Rolex.</span><br/>
+            Gefunden.
+          </h1>
+          <p style={{
+            marginTop:24,fontSize:14,color:'#444',
+            lineHeight:1.8,fontWeight:300,maxWidth:380,margin:'24px auto 0',
+          }}>
+            6 Fragen. 10 Modelle. Ein Ergebnis, das passt –
+            auf Basis deines Stils, deines Lebens, deines Budgets.
+          </p>
+        </div>
+
+        {/* Stats */}
+        <div style={{
+          display:'flex',justifyContent:'center',gap:32,
+          borderTop:'1px solid #141414',borderBottom:'1px solid #141414',
+          padding:'20px 0',margin:'32px 0',
+        }}>
+          {[['10','Modelle'],['6','Fragen'],['1','Empfehlung']].map(([n,l])=>(
+            <div key={l} style={{textAlign:'center'}}>
+              <div style={{
+                fontSize:28,fontFamily:"'Cormorant Garamond',serif",fontWeight:700,
+                color:'#C9A84C',lineHeight:1,
+              }}>{n}</div>
+              <div style={{fontSize:10,color:'#2a2a2a',textTransform:'uppercase',letterSpacing:'0.14em',marginTop:4}}>{l}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* API Key */}
+        <div style={{
+          background:'#0a0a0a',border:'1px solid #141414',
+          borderRadius:3,padding:'14px 18px',marginBottom:28,
+        }}>
+          <button onClick={()=>setShowApiBox(b=>!b)} style={{
+            background:'none',border:'none',cursor:'pointer',width:'100%',
+            display:'flex',alignItems:'center',justifyContent:'space-between',
+            fontFamily:"'DM Sans',sans-serif",
+          }}>
+            <span style={{fontSize:10,color:apiKey?'#4ade80':'#C9A84C',fontWeight:500,letterSpacing:'0.14em',textTransform:'uppercase'}}>
+              {apiKey?'✓ KI-Beratung aktiviert':'✦ KI-Beratung aktivieren (optional)'}
+            </span>
+            <span style={{color:'#2a2a2a',fontSize:11}}>{showApiBox?'▲':'▼'}</span>
+          </button>
+          {showApiBox&&(
+            <div style={{marginTop:14,animation:'fadeIn 0.3s ease'}}>
+              <p style={{fontSize:11,color:'#333',lineHeight:1.65,marginBottom:12}}>
+                Mit einem <a href="https://console.anthropic.com" target="_blank"
+                  style={{color:'#C9A84C',textDecoration:'none'}}>Anthropic API-Key</a> generiert die App
+                eine persönliche Beratung basierend auf deinem Profil.
+                Ohne Key: volle Funktion, nur ohne KI-Text.
+              </p>
+              <div style={{display:'flex',gap:8}}>
+                <input type="password" placeholder="sk-ant-api03-..."
+                  value={apiInput}
+                  onChange={e=>setApiInput(e.target.value)}
+                  style={{
+                    flex:1,padding:'10px 12px',background:'#0e0e0e',
+                    border:'1px solid #1e1e1e',borderRadius:2,color:'#F2F0EB',
+                    fontSize:12,fontFamily:"'DM Mono',monospace",outline:'none',
+                  }}
+                />
+                <button onClick={()=>{setApiKey(apiInput.trim());setShowApiBox(false);}} style={{
+                  padding:'0 14px',background:'#C9A84C',color:'#080808',
+                  border:'none',borderRadius:2,cursor:'pointer',
+                  fontSize:11,fontWeight:600,fontFamily:"'DM Sans',sans-serif",
+                  flexShrink:0,letterSpacing:'0.08em',
+                }}>OK</button>
+              </div>
+              <p style={{fontSize:9,color:'#1e1e1e',marginTop:8}}>
+                Bleibt lokal in deinem Browser. Kein Server.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div style={{textAlign:'center',paddingBottom:60}}>
+          <button className="cta-main" onClick={()=>setScreen('questions')}>
+            Beratung starten →
+          </button>
+          <p style={{fontSize:10,color:'#1c1c1c',marginTop:20,letterSpacing:'0.08em'}}>
+            BASIERT AUF OFFIZIELLEN ROLEX-DATEN · 2025
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  /* ── QUESTIONS ─────────────────────────────────────── */
+  if(screen==='questions'){
+    const q=QUESTIONS[qIdx];
+    const progress=(qIdx/QUESTIONS.length)*100;
+    return(
+      <div style={{...root,padding:'0 16px'}}>
+        {PARTICLES.slice(0,20).map(p=>(
+          <div key={p.id} style={{
+            position:'fixed',left:`${p.left}%`,top:`${p.top}%`,
+            width:p.size,height:p.size,borderRadius:'50%',
+            background:'#C9A84C',opacity:p.op*0.5,pointerEvents:'none',
+          }}/>
+        ))}
+
+        <div style={{maxWidth:520,margin:'0 auto',paddingTop:32}}>
+          {/* Progress */}
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+            <div style={{flex:1,height:1,background:'#141414',overflow:'hidden'}}>
+              <div style={{
+                height:'100%',width:`${progress}%`,
+                background:'linear-gradient(90deg,#C9A84C,#a07830)',
+                transition:'width 0.5s ease',
+              }}/>
+            </div>
+            <span style={{fontSize:10,color:'#2a2a2a',fontFamily:"'DM Mono',monospace",minWidth:36}}>
+              {qIdx+1}/{QUESTIONS.length}
+            </span>
+          </div>
+
+          {/* Step dots */}
+          <div style={{display:'flex',gap:6,justifyContent:'center',marginBottom:36}}>
+            {QUESTIONS.map((_,i)=>(
+              <div key={i} style={{
+                width:i===qIdx?18:5,height:5,borderRadius:3,
+                background:i<qIdx?'#C9A84C':i===qIdx?'#C9A84C':'#141414',
+                transition:'all 0.3s',opacity:i>qIdx?0.3:1,
+              }}/>
+            ))}
+          </div>
+
+          {/* Question */}
+          <div className={transitioning?'q-out':'fade-up'} key={qIdx}>
+            {/* Topic */}
+            <div style={{marginBottom:16}}>
+              <span style={{
+                display:'inline-flex',alignItems:'center',gap:6,
+                fontSize:9,fontWeight:500,letterSpacing:'0.2em',textTransform:'uppercase',
+                color:'#C9A84C',background:'rgba(201,168,76,0.08)',
+                padding:'4px 10px',borderRadius:2,border:'1px solid rgba(201,168,76,0.15)',
+                fontFamily:"'DM Mono',monospace",
+              }}>
+                <span style={{fontSize:13}}>{q.icon}</span> {q.title}
+              </span>
+            </div>
+
+            <h2 style={{
+              fontFamily:"'Cormorant Garamond',serif",
+              fontSize:'clamp(1.5rem,5vw,2.2rem)',
+              lineHeight:1.25,fontWeight:700,color:'#F2F0EB',
+              marginBottom:28,
+            }}>{q.q}</h2>
+
+            {/* Options */}
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:28}}>
+              {q.opts.map(opt=>(
+                <div key={opt.v}
+                  className={`card-opt${selected===opt.v?' selected':''}`}
+                  onClick={()=>handleSelect(opt.v)}
+                >
+                  <div style={{fontSize:12,fontWeight:500,color:selected===opt.v?'#C9A84C':'#c0c0c0',marginBottom:5}}>
+                    {opt.label}
+                  </div>
+                  <div style={{fontSize:10,color:'#2a2a2a',lineHeight:1.5,fontWeight:300}}>
+                    {opt.sub}
+                  </div>
+                  {selected===opt.v&&(
+                    <div style={{
+                      position:'absolute',top:10,right:10,
+                      width:16,height:16,borderRadius:'50%',
+                      background:'#C9A84C',display:'flex',alignItems:'center',justifyContent:'center',
+                    }}>
+                      <span style={{color:'#080808',fontSize:9,fontWeight:700}}>✓</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Next */}
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',paddingBottom:44}}>
+              {qIdx>0?(
+                <button onClick={()=>{setQIdx(i=>i-1);setSelected(answers[QUESTIONS[qIdx-1].dim]||null);}} style={{
+                  background:'none',border:'none',cursor:'pointer',
+                  color:'#2a2a2a',fontSize:11,fontFamily:"'DM Sans',sans-serif",
+                  transition:'color 0.2s',letterSpacing:'0.06em',
+                }}
+                onMouseEnter={e=>e.currentTarget.style.color='#555'}
+                onMouseLeave={e=>e.currentTarget.style.color='#2a2a2a'}
+                >← Zurück</button>
+              ):<div/>}
+              <button className="cta-main"
+                onClick={handleNext}
+                style={{opacity:selected?1:0.35,cursor:selected?'pointer':'not-allowed'}}
+              >
+                {qIdx===QUESTIONS.length-1?'Ergebnis anzeigen →':'Weiter →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── RESULTS ───────────────────────────────────────── */
+  if(screen==='results'&&results){
+    const top=results[0];
+    const second=results[1];
+
+    return(
+      <div style={{...root,paddingBottom:80}}>
+        {confetti&&(
+          <div style={{position:'fixed',inset:0,pointerEvents:'none',zIndex:300}}>
+            {CONFETTI_ITEMS.map(p=>(
+              <div key={p.id} style={{
+                position:'absolute',left:`${p.left}%`,top:'-10px',
+                width:p.size,height:p.size*0.5,background:p.color,
+                borderRadius:'1px',transform:`rotate(${p.rot}deg)`,
+                animation:`confettiFall ${p.dur}s ${p.delay}s ease-in forwards`,
+              }}/>
+            ))}
+          </div>
+        )}
+
+        {PARTICLES.map(p=>(
+          <div key={p.id} style={{
+            position:'fixed',left:`${p.left}%`,top:`${p.top}%`,
+            width:p.size,height:p.size,borderRadius:'50%',
+            background:'#C9A84C',opacity:p.op*0.4,pointerEvents:'none',
+          }}/>
+        ))}
+
+        <div style={{maxWidth:600,margin:'0 auto',padding:'0 20px'}}>
+
+          {/* Header */}
+          <div style={{paddingTop:44,textAlign:'center',marginBottom:48,animation:'fadeUp 0.5s ease forwards'}}>
+            <div style={{fontSize:9,letterSpacing:'0.3em',color:'#C9A84C',textTransform:'uppercase',marginBottom:14,fontFamily:"'DM Mono',monospace"}}>
+              ✦ Deine persönliche Empfehlung ✦
+            </div>
+            <h1 style={{
+              fontFamily:"'Cormorant Garamond',serif",
+              fontSize:'clamp(1.8rem,6vw,3.2rem)',
+              fontWeight:700,color:'#F2F0EB',lineHeight:1.1,
+            }}>
+              Die Uhr, die<br/>
+              <span className="shimmer-text" style={{fontStyle:'italic'}}>zu dir passt.</span>
+            </h1>
+          </div>
+
+          {/* Main result card */}
+          <div style={{
+            background:'#0a0a0a',
+            border:'1px solid #1a1a1a',
+            borderRadius:4,overflow:'hidden',
+            marginBottom:24,
+            boxShadow:`0 0 80px rgba(201,168,76,0.06)`,
+            animation:'scaleIn 0.5s ease forwards',
+          }}>
+            {/* Image section */}
+            <div style={{
+              position:'relative',height:320,overflow:'hidden',
+              background:'#0d0d0d',cursor:'pointer',
+            }}
+            onClick={()=>{setAltImg(a=>!a);setImgLoaded(false);}}
+            >
+              <img
+                key={altImg?'alt':'main'}
+                src={altImg?top.imgAlt:top.img}
+                alt={top.name}
+                className="watch-img"
+                style={{opacity:imgLoaded?1:0,transition:'opacity 0.5s'}}
+                onLoad={()=>setImgLoaded(true)}
+                onError={e=>{e.target.style.display='none';}}
+              />
+              {/* Gradient overlay */}
+              <div style={{
+                position:'absolute',inset:0,
+                background:'linear-gradient(to top, #0a0a0a 0%, transparent 40%, rgba(0,0,0,0.2) 100%)',
+              }}/>
+              {/* Match badge */}
+              <div style={{
+                position:'absolute',top:20,right:20,
+                background:'rgba(8,8,8,0.9)',
+                border:'1px solid rgba(201,168,76,0.4)',
+                borderRadius:2,padding:'8px 14px',backdropFilter:'blur(10px)',
+              }}>
+                <div style={{
+                  fontSize:26,fontFamily:"'Cormorant Garamond',serif",
+                  fontWeight:700,color:'#C9A84C',lineHeight:1,textAlign:'center',
+                }}>{top.pct}%</div>
+                <div style={{fontSize:8,color:'#555',textAlign:'center',letterSpacing:'0.1em',textTransform:'uppercase'}}>Match</div>
+              </div>
+              {/* Photo toggle hint */}
+              <div style={{
+                position:'absolute',bottom:16,right:16,
+                fontSize:9,color:'#333',letterSpacing:'0.1em',
+              }}>Bild wechseln ↔</div>
+              {/* Since badge */}
+              <div style={{
+                position:'absolute',bottom:20,left:20,
+              }}>
+                <span className="fact-pill">Seit {top.since}</span>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div style={{padding:'32px 28px'}}>
+              {/* Model name */}
+              <div style={{marginBottom:6}}>
+                <span style={{
+                  fontSize:9,color:'#C9A84C',letterSpacing:'0.2em',
+                  textTransform:'uppercase',fontFamily:"'DM Mono',monospace",
+                }}>
+                  {top.ref}
+                </span>
+              </div>
+              <h2 style={{
+                fontFamily:"'Cormorant Garamond',serif",
+                fontSize:'clamp(1.8rem,5vw,2.8rem)',
+                fontWeight:700,color:'#F2F0EB',lineHeight:1.1,marginBottom:4,
+              }}>
+                {top.name}
+              </h2>
+              <div style={{fontSize:13,color:'#555',marginBottom:8,fontWeight:300}}>{top.sub}</div>
+              <div style={{
+                fontSize:14,fontStyle:'italic',color:'#C9A84C',
+                fontFamily:"'Cormorant Garamond',serif",marginBottom:24,fontWeight:300,
+              }}>
+                „{top.tagline}"
+              </div>
+
+              {/* Fact pills */}
+              <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:28}}>
+                <span className="fact-pill">Seit {top.since}</span>
+                <span className="fact-pill">{top.ref}</span>
+                <span className="fact-pill">{top.price}</span>
+              </div>
+
+              {/* AI Insight */}
+              <div style={{
+                background:'#0e0e0e',border:'1px solid #1a1a1a',
+                borderLeft:'2px solid #C9A84C',borderRadius:'0 2px 2px 0',
+                padding:'16px 18px',marginBottom:28,
+              }}>
+                <div style={{fontSize:8,letterSpacing:'0.22em',textTransform:'uppercase',color:'#C9A84C',marginBottom:10,fontFamily:"'DM Mono',monospace"}}>
+                  {apiKey?'✦ Persönliche Einschätzung':'✦ Einschätzung'}
+                </div>
+                {aiLoading?(
+                  <>
+                    <div className="shimmer-load" style={{height:12,width:'90%',marginBottom:8}}/>
+                    <div className="shimmer-load" style={{height:12,width:'65%'}}/>
+                  </>
+                ):(
+                  <p style={{fontSize:13,color:'#888',lineHeight:1.75,fontStyle:'italic',fontFamily:"'Cormorant Garamond',serif",fontSize:16,fontWeight:300}}>
+                    {aiText||'Diese Uhr wurde für genau das entwickelt, was du beschrieben hast. Kein Kompromiss – nur die richtige Wahl.'}
+                  </p>
+                )}
+              </div>
+
+              {/* Why section */}
+              <div style={{marginBottom:28}}>
+                <div style={{fontSize:9,letterSpacing:'0.18em',color:'#2a2a2a',textTransform:'uppercase',marginBottom:14,fontFamily:"'DM Mono',monospace"}}>
+                  Warum diese Uhr
+                </div>
+                {top.why.map((w,i)=>(
+                  <div key={i} style={{
+                    display:'flex',gap:12,marginBottom:10,
+                    animation:`fadeUp 0.4s ${i*0.07}s ease both`,
+                  }}>
+                    <span style={{color:'#C9A84C',fontSize:10,marginTop:3,flexShrink:0}}>✦</span>
+                    <span style={{fontSize:13,color:'#888',lineHeight:1.6,fontWeight:300}}>{w}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tech specs */}
+              <div style={{
+                background:'#0d0d0d',border:'1px solid #141414',
+                borderRadius:3,padding:'18px 20px',marginBottom:24,
+              }}>
+                <div style={{fontSize:9,letterSpacing:'0.18em',color:'#2a2a2a',textTransform:'uppercase',marginBottom:14,fontFamily:"'DM Mono',monospace"}}>
+                  Technische Highlights
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                  {top.specs.map((s,i)=>(
+                    <div key={i} style={{display:'flex',gap:8,alignItems:'flex-start'}}>
+                      <span style={{color:'#333',fontSize:10,flexShrink:0,marginTop:2}}>—</span>
+                      <span style={{fontSize:11,color:'#555',fontFamily:"'DM Mono',monospace",lineHeight:1.5}}>{s}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Honest note */}
+              <div style={{
+                borderTop:'1px solid #141414',paddingTop:20,marginBottom:24,
+              }}>
+                <span style={{fontSize:9,color:'#C9A84C',letterSpacing:'0.14em',textTransform:'uppercase',fontFamily:"'DM Mono',monospace"}}>Ehrlich gesagt: </span>
+                <span style={{fontSize:12,color:'#3a3a3a',lineHeight:1.6}}>{top.notFor}</span>
+              </div>
+
+              {/* Quote */}
+              <div style={{
+                borderLeft:'2px solid #1a1a1a',paddingLeft:18,marginBottom:0,
+              }}>
+                <p style={{
+                  fontSize:15,fontStyle:'italic',color:'#555',
+                  fontFamily:"'Cormorant Garamond',serif",lineHeight:1.65,marginBottom:8,fontWeight:300,
+                }}>
+                  {top.quote}
+                </p>
+                <span style={{fontSize:10,color:'#2a2a2a',fontFamily:"'DM Mono',monospace"}}>{top.quoteBy}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Second recommendation */}
+          <div style={{
+            background:'#0a0a0a',border:'1px solid #141414',
+            borderRadius:4,overflow:'hidden',marginBottom:32,
+            animation:'fadeUp 0.5s 0.2s ease both',
+          }}>
+            <div style={{height:180,overflow:'hidden',position:'relative'}}>
+              <img src={second.imgAlt} alt={second.name}
+                style={{width:'100%',height:'100%',objectFit:'cover',filter:'brightness(0.6)'}}
+                onError={e=>e.target.style.display='none'}
+              />
+              <div style={{
+                position:'absolute',inset:0,
+                background:'linear-gradient(to right, #0a0a0a 30%, transparent 100%)',
+                display:'flex',alignItems:'center',padding:'0 28px',
+              }}>
+                <div>
+                  <div style={{fontSize:9,color:'#C9A84C',letterSpacing:'0.16em',textTransform:'uppercase',marginBottom:6,fontFamily:"'DM Mono',monospace"}}>
+                    Schau auch hier
+                  </div>
+                  <div style={{fontSize:22,fontFamily:"'Cormorant Garamond',serif",fontWeight:700,color:'#F2F0EB',marginBottom:2}}>
+                    {second.name}
+                  </div>
+                  <div style={{fontSize:11,color:'#555',marginBottom:12}}>{second.sub} · {second.ref}</div>
+                  <div style={{fontSize:12,color:'#888',maxWidth:280,lineHeight:1.6,fontWeight:300}}>
+                    {second.tagline}
+                  </div>
+                </div>
+                <div style={{
+                  marginLeft:'auto',textAlign:'right',flexShrink:0,
+                }}>
+                  <div style={{fontSize:24,fontFamily:"'Cormorant Garamond',serif",fontWeight:700,color:'#C9A84C'}}>{second.pct}%</div>
+                  <div style={{fontSize:8,color:'#333',textTransform:'uppercase',letterSpacing:'0.1em'}}>Match</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* All results */}
+          <div style={{
+            background:'#0a0a0a',border:'1px solid #141414',
+            borderRadius:4,padding:'24px 22px',marginBottom:32,
+            animation:'fadeUp 0.5s 0.3s ease both',
+          }}>
+            <div style={{fontSize:9,letterSpacing:'0.2em',color:'#2a2a2a',textTransform:'uppercase',marginBottom:18,fontFamily:"'DM Mono',monospace"}}>
+              Alle Modelle im Ranking
+            </div>
+            {results.map((m,i)=>(
+              <div key={m.id} style={{marginBottom:10}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+                  <div style={{display:'flex',alignItems:'center',gap:10}}>
+                    <span style={{fontSize:9,color:'#1e1e1e',width:14,textAlign:'right',fontFamily:"'DM Mono',monospace"}}>{i+1}</span>
+                    <span style={{fontSize:12,color:i<2?'#c0c0a0':'#3a3a3a',fontWeight:i===0?500:400}}>{m.name} {m.sub}</span>
+                  </div>
+                  <span style={{fontSize:12,color:i===0?'#C9A84C':'#333',fontFamily:"'DM Mono',monospace"}}>{m.pct}%</span>
+                </div>
+                <div style={{display:'flex',gap:8}}>
+                  <div style={{width:14}}/>
+                  <div style={{flex:1,height:2,background:'#111',borderRadius:1,overflow:'hidden'}}>
+                    <div style={{
+                      height:'100%',
+                      background:i===0?'linear-gradient(90deg,#C9A84C,#a07830)':i===1?'#2a2a1a':'#141414',
+                      width:`${m.pct}%`,transition:`width 1s ${i*0.05}s ease`,
+                    }}/>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Dealer note */}
+          <div style={{
+            background:'#0a0a0a',border:'1px solid #141414',
+            borderRadius:4,padding:'20px 22px',marginBottom:36,
+            animation:'fadeUp 0.5s 0.4s ease both',
+          }}>
+            <div style={{fontSize:9,letterSpacing:'0.2em',color:'#2a2a2a',textTransform:'uppercase',marginBottom:10,fontFamily:"'DM Mono',monospace"}}>
+              Nächster Schritt
+            </div>
+            <p style={{fontSize:12,color:'#3a3a3a',lineHeight:1.75,marginBottom:12}}>
+              Rolex-Uhren sind ausschließlich über offizielle Konzessionäre erhältlich.
+              Für Frankfurt empfehlen sich <span style={{color:'#C9A84C'}}>Wempe</span>, <span style={{color:'#C9A84C'}}>Christ</span> oder direkt die
+              <span style={{color:'#C9A84C'}}> Rolex Boutique</span> in der Goethestraße.
+              Bei begehrten Modellen wie Submariner oder GMT ist Geduld gefragt –
+              oder ein vertrauenswürdiger Händler für zertifizierte Vorbesitzer-Modelle.
+            </p>
+            <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+              {['Wempe · Frankfurt','Bucherer · München','Juwelier Schotten · Düsseldorf'].map(s=>(
+                <span key={s} className="fact-pill" style={{color:'#C9A84C',borderColor:'#1a1500'}}>{s}</span>
+              ))}
+            </div>
+          </div>
+
+          {/* Reset */}
+          <div style={{textAlign:'center'}}>
+            <button onClick={reset} style={{
+              padding:'12px 32px',background:'transparent',
+              border:'1px solid #1a1a1a',color:'#2a2a2a',
+              fontSize:11,cursor:'pointer',borderRadius:2,
+              fontFamily:"'DM Sans',sans-serif",letterSpacing:'0.1em',textTransform:'uppercase',
+              transition:'all 0.2s',
+            }}
+            onMouseEnter={e=>{e.currentTarget.style.borderColor='#333';e.currentTarget.style.color='#666';}}
+            onMouseLeave={e=>{e.currentTarget.style.borderColor='#1a1a1a';e.currentTarget.style.color='#2a2a2a';}}
+            >
+              ↺ Neu starten
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
